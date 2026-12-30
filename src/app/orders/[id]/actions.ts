@@ -6,7 +6,15 @@ import { z } from "zod";
 import { statusText } from "../../../domain/import-orders";
 import { changeStatus } from "../../../server/orders";
 
-const input = z.object({ id: z.string().cuid(), revision: z.string().regex(/^\d+$/).pipe(z.coerce.number<string>().int().nonnegative()), status: statusText, key: z.string().min(1).max(1024) });
+const input = z.object({
+  id: z.string().cuid(),
+  revision: z
+    .string()
+    .regex(/^\d+$/)
+    .pipe(z.coerce.number<string>().int().nonnegative()),
+  status: statusText,
+  key: z.string().min(1).max(1024),
+});
 const digest = (value: string) => createHash("sha256").update(value).digest();
 
 export async function saveStatus(previous: string, form: FormData) {
@@ -14,7 +22,8 @@ export async function saveStatus(previous: string, form: FormData) {
   if (!parsed.success) return "Enter a status and editor key, then try again.";
   const { id, revision, status, key } = parsed.data;
   const expected = process.env.ORDER_EDITOR_KEY;
-  if (!expected || !timingSafeEqual(digest(key), digest(expected))) return "The editor key was rejected.";
+  if (!expected || !timingSafeEqual(digest(key), digest(expected)))
+    return "The editor key was rejected.";
   try {
     const message = await changeStatus(id, revision, status);
     revalidatePath("/orders/" + id);
