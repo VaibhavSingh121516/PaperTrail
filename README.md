@@ -80,7 +80,7 @@ The readiness endpoint at `/api/health` queries PostgreSQL and returns HTTP 200 
 2. With the intended production environment variables set in a trusted terminal, run `npm ci`, `npm run db:deploy` and the verified import command. Check the target database before running migrations or imports.
 3. Link this project root to Vercel using the Next.js preset and Node 24. Configure the two database URLs, `ORDER_DATASET`, and the editor key in Vercel's environment settings. Use a separate database or Neon branch for preview deployments.
 4. Deploy using the default `npm run build` command. It generates Prisma Client and builds Next.js. Migrations and data imports are separate release steps.
-5. Check `/api/health`, open a known order, and verify it against the source. Protect the deployment appropriately before importing private order details.
+5. Run `node scripts/verify-deployment.mjs https://YOUR-DEPLOYMENT.vercel.app` to check PostgreSQL readiness, the customer tracking form and staff access controls. Open a known order and verify it against the source. Protect the deployment appropriately before importing private order details.
 
 ## Layout
 
