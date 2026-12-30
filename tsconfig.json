@@ -21,7 +21,8 @@
         "name": "next"
       }
     ],
-    "allowJs": false
+    "allowJs": false,
+    "allowImportingTsExtensions": true
   },
   "include": [
     "next-env.d.ts",
@@ -31,6 +32,8 @@
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules", "work", "outputs"
+    "node_modules",
+    "work",
+    "outputs"
   ]
 }

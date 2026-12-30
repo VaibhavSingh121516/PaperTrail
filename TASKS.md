@@ -1,8 +1,10 @@
 # PaperTrail milestones
 
-- [x] Inspect the assigned workspace and search for the starter repository and orders.json. Neither was present.
-- [x] Initialize the Next.js project, environment template, linting, Git and task tracker.
-- [ ] Verify the initial application runs against local PostgreSQL.
-- [ ] Inspect the supplied order records and confirm the assignment workflow.
-- [ ] Implement the order model, migration, validated import, tracking UI and business-rule tests.
-- [ ] Migrate Neon, import the supplied records, deploy to Vercel and smoke-test the live URL.
+- [x] Inspect the workspace. The owner confirmed a greenfield project and deferred the official dataset.
+- [x] Initialize Git, strict Next.js, Tailwind, Prisma, Zod, Vitest, environment variables and linting.
+- [x] Start the initial Next.js development server.
+- [x] Migrate local PostgreSQL and import a labeled demo dataset with configurable field paths.
+- [ ] Build the searchable register, order details and persistent status history.
+- [ ] Verify lint, types, tests, production build and the running application.
+- [ ] Inspect official orders.json, verify field mappings and import the official records when supplied.
+- [ ] Connect Neon and Vercel, migrate production, deploy and verify the public URL.

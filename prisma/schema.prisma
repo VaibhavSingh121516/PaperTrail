@@ -7,3 +7,28 @@ datasource db {
   url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
 }
+
+model Order {
+  id           String        @id @default(cuid())
+  dataset      String
+  reference    String
+  description  String?
+  sourceStatus String?
+  override     String?
+  raw          Json
+  revision     Int           @default(0)
+  events       StatusEvent[]
+
+  @@unique([dataset, reference])
+}
+
+model StatusEvent {
+  id        Int      @id @default(autoincrement())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  previous  String?
+  status    String
+  createdAt DateTime @default(now())
+
+  @@index([orderId, id])
+}
