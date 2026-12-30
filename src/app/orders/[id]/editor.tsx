@@ -31,7 +31,7 @@ export function Editor({
           ))}
         </select>
       </label>
-      {target === "Held" && (
+      {target === "On hold" && (
         <label>
           Hold reason
           <input name="reason" required maxLength={1000} />

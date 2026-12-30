@@ -1,15 +1,24 @@
 import { z } from "zod";
 
-import { addWorkingDays } from "./workflow.ts";
+import {
+  addWorkingDays,
+  serviceTargets,
+  statuses,
+  stages,
+} from "./workflow.ts";
 
 const object = z.record(z.string(), z.unknown());
+const serviceTargetsKeys = Object.keys(
+  serviceTargets,
+) as (keyof typeof serviceTargets)[];
 const identifier = z
   .union([z.string(), z.number().int().safe()])
   .pipe(z.coerce.string<string | number>().trim().min(1).max(160));
-export const statusText = z.string().trim().min(1).max(120);
+const statusText = z.enum(statuses);
 const mappingSchema = z
   .object({
     email: z.string().default("email"),
+    service: z.string().default("service"),
     slaDue: z.string().default("slaDue"),
     receivedDate: z.string().default("receivedDate"),
     slaWorkingDays: z.string().default("slaWorkingDays"),
@@ -72,11 +81,12 @@ export function parseOrders(input: unknown, mapping: unknown = {}) {
           .max(254)
           .transform((value) => value.toLowerCase())
           .nullish(),
+        service: z.enum(serviceTargetsKeys).nullish(),
         receivedDate: z.iso.date().nullish(),
         slaDue: z.iso.date().nullish(),
         customerDeadline: z.iso.date().nullish(),
         slaWorkingDays: z.number().int().min(0).max(3650).nullish(),
-        previousStage: statusText.nullish(),
+        previousStage: z.enum(stages).exclude(["Delivered"]).nullish(),
       })
       .safeParse(
         Object.fromEntries(
@@ -91,13 +101,16 @@ export function parseOrders(input: unknown, mapping: unknown = {}) {
         `Row ${index + 1}: invalid ${metadata.error.issues[0].path.join(".")}.`,
       );
     const m = metadata.data;
+    const target = m.service ? serviceTargets[m.service] : m.slaWorkingDays;
+    const calculated =
+      m.receivedDate && target != null
+        ? addWorkingDays(m.receivedDate, target)
+        : null;
     return {
+      service: m.service ?? null,
+      receivedDate: m.receivedDate ?? null,
       email: m.email ?? null,
-      slaDue:
-        m.slaDue ??
-        (m.receivedDate && m.slaWorkingDays != null
-          ? addWorkingDays(m.receivedDate, m.slaWorkingDays)
-          : null),
+      slaDue: m.service && calculated ? calculated : (m.slaDue ?? calculated),
       customerDeadline: m.customerDeadline ?? null,
       resumeStage: m.previousStage ?? null,
       reference: ref.data,

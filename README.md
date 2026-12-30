@@ -14,13 +14,29 @@ Use Node 24 and PostgreSQL. From the repository root:
 
 Sign into the staff register and priorities page with username `staff` and the private editor key as the password. A missing key locks staff routes. Customers use `/track` with their reference and email. For the temporary demo, try `DEMO-1001` and `customer1@example.test`.
 
-## Assignment rules
+## Workflow and service targets
 
-The assessment date is 11 January 2027. SLA working days run Monday through Friday, starting after receipt. A supplied SLA date takes precedence. Active orders due before the assessment date are late. Today through the next two working days (13 January inclusive) counts as at risk. Missing dates remain unknown. Priorities use the earlier available SLA or customer deadline, break ties by reference, and require a known actionable stage. Urgent held orders appear separately.
+Received → Documents checked → Submitted → Issued → Delivered. Staff may put an undelivered order **On hold** with a reason. Resume restores the saved stage. Duplicate submissions at the same revision create one audit event. The migration maps legacy “In review” to “Documents checked”, “Completed” to “Issued”, and “Held” to “On hold”. Historical events retain their original labels.
 
-The provisional sequence follows the demo stages: Received → In review → Completed → Delivered. A hold requires a reason and remembers its previous stage. An imported hold can resume when its previous stage is supplied. Repeating the same change for the same revision produces one audit event.
+| Service | Working days from receipt | Due for receipt on Fri 8 Jan 2027 |
+| --- | ---: | --- |
+| POLICE_CERT | 10 | Fri 22 Jan |
+| APOSTILLE | 7 | Tue 19 Jan |
+| FINGERPRINT | 3 | Wed 13 Jan |
 
-Optional import mapping keys are `email`, `receivedDate`, `slaWorkingDays`, `slaDue`, `customerDeadline` and `previousStage`. Calendar dates use YYYY-MM-DD. After migrating an existing database, rerun the import with the correct mappings to populate the new fields.
+## Part 2 — Today’s Priorities
+
+An operator opening the queue on 11 January 2027 sees up to ten undelivered orders they can advance. For each order, PaperTrail takes the earlier available service SLA or customer deadline, sorts earliest first, and breaks ties by order reference. Each recommendation names the controlling deadline, its date, its urgency and the next stage. A customer commitment can therefore move an order ahead of one with an earlier receipt date.
+
+Held orders due within two working days or already late appear in a separate blocked list, so staff can follow up without consuming an actionable slot. Delivered orders, orders with unknown stages and orders missing both dates do not enter the queue. The same fixed assessment date and weekday rules drive the register filters and recommendations.
+
+## Assumptions
+
+- Receipt is day zero. Count Monday through Friday in UTC, without a holiday calendar. A hold does not extend a deadline.
+- Late means due before 11 January 2027. At risk means due from 11 through 13 January inclusive. Delivered orders are closed.
+- A known service and receipt date determine the SLA even if the source includes conflicting SLA fields. When calculation is impossible, retain an explicitly supplied due date. Legacy records without a service can use a supplied working-day count. Missing inputs remain unknown.
+- An imported hold needs a valid previous stage to resume. Staff should correct missing source information and reimport.
+- Optional mapping keys include `service`, `email`, `receivedDate`, `slaWorkingDays`, `slaDue`, `customerDeadline` and `previousStage`. Use YYYY-MM-DD dates. Reimport the correct source after migration to populate service and receipt fields.
 
 ## Import the official file
 
@@ -73,3 +89,14 @@ The readiness endpoint at `/api/health` queries PostgreSQL and returns HTTP 200 
 - `src/app` contains App Router pages, the status form/action and readiness route.
 - `prisma` contains the schema and versioned SQL migration.
 - `scripts/import-orders.ts` imports either dataset.
+
+
+## Submission materials and limitations
+
+The repository contains the application, SQL migrations, temporary demo dataset, tests, [task tracker](TASKS.md) and [four-minute demo script](DEMO.md). The official JSON, a hosted URL and a recorded demo have not been supplied. The script can be recorded against the local project. Share the repository, recording and verified deployment URLs with the submission once available.
+
+Staff use a shared editor credential. The audit records the change, reason and time but does not identify individual employees. Public lookup reveals only the matched reference and stage. It uses reference and email as a lookup pair and has no email ownership challenge or application-level rate limiter.
+
+## AI usage
+
+OpenAI Codex assisted with implementation, migrations, tests, local PostgreSQL verification, build checks and submission documentation. Automated checks exercised the demo data and defined workflow. Official dataset compatibility and a hosted deployment still require verification.

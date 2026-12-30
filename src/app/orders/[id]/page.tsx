@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { currentStatus } from "../../../domain/import-orders";
 import { getOrder } from "../../../server/orders";
-import { nextStage, isHeld } from "../../../domain/workflow";
+import { nextStage, isHeld, serviceTargets } from "../../../domain/workflow";
 import { Editor } from "./editor";
 
 export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
@@ -11,7 +11,7 @@ export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
   const stage = currentStatus(order);
   const next = nextStage(stage);
   const options = next
-    ? [next, "Held"]
+    ? [next, "On hold"]
     : isHeld(stage) && nextStage(order.resumeStage)
       ? ["Resume"]
       : [];
@@ -30,6 +30,14 @@ export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
       </section>
       <div className="detailgrid">
         <section className="panel">
+          {order.service && (
+            <p>
+              {order.service} · {serviceTargets[order.service]} working days
+            </p>
+          )}
+          <p>
+            Received {order.receivedDate ?? "—"} · SLA due {order.slaDue ?? "—"}
+          </p>
           <h2>Status history</h2>
           <ol className="history">
             {order.events.map((event) => (

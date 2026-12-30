@@ -3,7 +3,7 @@
 import { timingSafeEqual, createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { statusText } from "../../../domain/import-orders";
+import { statuses } from "../../../domain/workflow";
 import { changeStatus } from "../../../server/orders";
 
 const input = z.object({
@@ -12,7 +12,7 @@ const input = z.object({
     .string()
     .regex(/^\d+$/)
     .pipe(z.coerce.number<string>().int().nonnegative()),
-  status: statusText,
+  status: z.enum([...statuses, "Resume"]),
   reason: z.string().max(1000).optional(),
   key: z.string().min(1).max(1024),
 });

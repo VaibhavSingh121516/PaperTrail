@@ -4,7 +4,7 @@ import { currentStatus } from "../domain/import-orders";
 import {
   addWorkingDays,
   priorities,
-  stages,
+  statuses,
   today,
   transition,
 } from "../domain/workflow";
@@ -19,7 +19,7 @@ export function dataset() {
 
 export const querySchema = z.object({
   q: z.string().trim().max(160).default(""),
-  status: z.string().max(120).default(""),
+  status: z.enum(["", ...statuses]).default(""),
   risk: z.enum(["", "Late", "At risk"]).default(""),
   page: z.coerce.number().int().positive().max(1000000).default(1),
 });
@@ -116,6 +116,9 @@ export function getOrder(id: string) {
       sourceStatus: true,
       revision: true,
       resumeStage: true,
+      service: true,
+      receivedDate: true,
+      slaDue: true,
       events: { orderBy: { id: "desc" } },
     },
   });
@@ -145,7 +148,7 @@ export async function changeStatus(
         where: { orderId_revision: { orderId: id, revision } },
       });
       return event?.command === status &&
-        event.reason === (status === "Held" ? reason.trim() : null)
+        event.reason === (status === "On hold" ? reason.trim() : null)
         ? "Status already saved."
         : stale;
     }
@@ -217,8 +220,6 @@ export async function customerTracking(input: unknown) {
   });
   if (!row) return null;
   const stage = currentStatus(row);
-  const status =
-    [...stages, "Held", "On hold"].find((label) => label === stage) ??
-    "Processing";
+  const status = statuses.find((label) => label === stage) ?? "Processing";
   return { reference: row.reference, status };
 }

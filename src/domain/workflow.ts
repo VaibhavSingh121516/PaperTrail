@@ -1,9 +1,16 @@
 export const stages = [
   "Received",
-  "In review",
-  "Completed",
+  "Documents checked",
+  "Submitted",
+  "Issued",
   "Delivered",
 ] as const;
+export const statuses = [...stages, "On hold"] as const;
+export const serviceTargets = {
+  POLICE_CERT: 10,
+  APOSTILLE: 7,
+  FINGERPRINT: 3,
+} as const;
 export const today = "2027-01-11";
 
 export function nextStage(status: string | null) {
@@ -12,7 +19,7 @@ export function nextStage(status: string | null) {
 }
 
 export function isHeld(status: string | null) {
-  return status === "Held" || status === "On hold";
+  return status === "On hold";
 }
 
 export function transition(
@@ -28,7 +35,7 @@ export function transition(
   }
   const next = nextStage(previous);
   if (!next) throw new Error("This stage has no available transition.");
-  if (target === "Held") {
+  if (target === "On hold") {
     if (!reason.trim() || reason.trim().length > 1000)
       throw new Error("Enter a hold reason of 1–1000 characters.");
     return { status: target, resumeStage: previous, reason: reason.trim() };

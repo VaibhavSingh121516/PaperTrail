@@ -1,53 +1,53 @@
 [
   {
     "id": "DEMO-1001",
-    "description": "Transcript verification",
-    "status": "In review",
+    "description": "Fingerprint verification",
+    "status": "Documents checked",
     "email": "customer1@example.test",
     "receivedDate": "2027-01-04",
-    "slaWorkingDays": 4
+    "service": "FINGERPRINT"
   },
   {
     "id": "DEMO-1002",
-    "description": "Document translation",
+    "description": "Apostille request",
     "status": "Received",
     "email": "customer2@example.test",
     "receivedDate": "2027-01-04",
-    "slaWorkingDays": 5
+    "service": "APOSTILLE"
   },
   {
     "id": "DEMO-1003",
-    "description": "Degree attestation",
-    "status": "Completed",
+    "description": "Police certificate",
+    "status": "Issued",
     "email": "customer3@example.test",
     "receivedDate": "2027-01-04",
-    "slaWorkingDays": 8
+    "service": "POLICE_CERT"
   },
   {
     "id": "DEMO-1004",
-    "description": "Certificate verification",
-    "status": "Held",
+    "description": "Police certificate",
+    "status": "On hold",
     "email": "customer4@example.test",
     "receivedDate": "2027-01-04",
-    "slaWorkingDays": 10,
-    "previousStage": "In review",
-    "customerDeadline": "2027-01-12"
+    "previousStage": "Submitted",
+    "customerDeadline": "2027-01-12",
+    "service": "POLICE_CERT"
   },
   {
     "id": "DEMO-1005",
-    "description": "Credential assessment",
-    "status": "Received",
+    "description": "Apostille request",
+    "status": "Submitted",
     "email": "customer5@example.test",
     "receivedDate": "2027-01-04",
-    "slaWorkingDays": 9,
-    "customerDeadline": "2027-01-11"
+    "customerDeadline": "2027-01-11",
+    "service": "APOSTILLE"
   },
   {
     "id": "DEMO-1006",
-    "description": "Document certification",
+    "description": "Fingerprint verification",
     "status": "Delivered",
     "email": "customer6@example.test",
     "receivedDate": "2027-01-04",
-    "slaWorkingDays": 7
+    "service": "FINGERPRINT"
   }
 ]

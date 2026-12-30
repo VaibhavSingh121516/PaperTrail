@@ -50,10 +50,10 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "1")(
     });
     it("enforces holds, exact replays, stale versions and sequential delivery", async () => {
       expect(await changeStatus(id, 0, "Delivered")).toContain("sequential");
-      expect(await changeStatus(id, 0, "Held", " ")).toContain("reason");
+      expect(await changeStatus(id, 0, "On hold", " ")).toContain("reason");
       const results = await Promise.all([
-        changeStatus(id, 0, "Held", "Waiting for review"),
-        changeStatus(id, 0, "Held", "Waiting for review"),
+        changeStatus(id, 0, "On hold", "Waiting for review"),
+        changeStatus(id, 0, "On hold", "Waiting for review"),
       ]);
       expect(results.sort()).toEqual(
         ["Status already saved.", "Status saved."].sort(),
@@ -63,28 +63,30 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "1")(
           reference: prefix,
           email: "test@example.test",
         }),
-      ).toEqual({ reference: prefix, status: "Held" });
-      expect(await changeStatus(id, 0, "Held", "Different")).toContain(
+      ).toEqual({ reference: prefix, status: "On hold" });
+      expect(await changeStatus(id, 0, "On hold", "Different")).toContain(
         "changed",
       );
-      expect(await changeStatus(id, 1, "In review")).toContain("Resume");
+      expect(await changeStatus(id, 1, "Documents checked")).toContain("Resume");
       for (const [index, stage] of [
         "Resume",
-        "In review",
-        "Completed",
+        "Documents checked",
+        "Submitted",
+        "Issued",
         "Delivered",
       ].entries())
         expect(await changeStatus(id, index + 1, stage)).toBe("Status saved.");
-      expect(await changeStatus(id, 5, "Received")).toContain("no available");
+      expect(await changeStatus(id, 6, "Received")).toContain("no available");
       const events = await database().statusEvent.findMany({
         where: { orderId: id },
         orderBy: { id: "asc" },
       });
       expect(events.map((e) => e.status)).toEqual([
-        "Held",
+        "On hold",
         "Received",
-        "In review",
-        "Completed",
+        "Documents checked",
+        "Submitted",
+        "Issued",
         "Delivered",
       ]);
       expect(events[0].reason).toBe("Waiting for review");
@@ -99,7 +101,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "1")(
           events: { create: { revision: 0, status: "Received" } },
         },
       });
-      await expect(changeStatus(row.id, 0, "In review")).rejects.toThrow();
+      await expect(changeStatus(row.id, 0, "Documents checked")).rejects.toThrow();
       expect(
         await database().order.findUniqueOrThrow({ where: { id: row.id } }),
       ).toMatchObject({ override: null, revision: 0 });

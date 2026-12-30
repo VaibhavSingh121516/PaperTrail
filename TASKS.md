@@ -13,3 +13,5 @@
 - [x] Test invalid transitions, credentials, missing dates, concurrent replays, stale revisions and audit rollback against the local implementation.
 - [ ] Inspect official orders.json, verify field mappings and import the official records when supplied.
 - [ ] Connect Neon and Vercel, migrate production, deploy and verify the public URL.
+- [x] Correct the five-stage workflow, migrate legacy statuses and verify all three service SLA targets.
+- [x] Document Part 2, submission assumptions, AI usage, limitations and a four-minute demo walkthrough.

@@ -8,6 +8,12 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
+enum Service {
+  POLICE_CERT
+  APOSTILLE
+  FINGERPRINT
+}
+
 model Order {
   id           String        @id @default(cuid())
   dataset      String
@@ -16,6 +22,8 @@ model Order {
   sourceStatus String?
   override     String?
   email        String?
+  service      Service?
+  receivedDate String?
   slaDue       String?
   customerDeadline String?
   resumeStage  String?
