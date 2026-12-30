@@ -1,5 +1,7 @@
 # PaperTrail
 
+[Watch the PaperTrail demo on Loom](https://www.loom.com/share/772afddc6ecf4377a2fced6b7f2d19d3)
+
 A Next.js App Router order register backed by PostgreSQL and Prisma. Operators can search by reference or description, filter by the current status, inspect an order, and save status changes with a timestamped history. The six temporary examples in data/demo-orders.json are separate from official records.
 
 ## Run locally
@@ -93,7 +95,7 @@ The readiness endpoint at `/api/health` queries PostgreSQL and returns HTTP 200 
 
 ## Submission materials and limitations
 
-The repository contains the application, SQL migrations, temporary demo dataset, tests, [task tracker](TASKS.md) and [four-minute demo script](DEMO.md). The official JSON, a hosted URL and a recorded demo have not been supplied. The script can be recorded against the local project. Share the repository, recording and verified deployment URLs with the submission once available.
+The repository contains the application, SQL migrations, temporary demo dataset, tests, [task tracker](TASKS.md) and [four-minute demo script](DEMO.md). Share the repository, recording and verified deployment URLs with the submission once available.
 
 Staff use a shared editor credential. The audit records the change, reason and time but does not identify individual employees. Public lookup reveals only the matched reference and stage. It uses reference and email as a lookup pair and has no email ownership challenge or application-level rate limiter.
 
