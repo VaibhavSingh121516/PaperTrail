@@ -4,6 +4,60 @@
 
 A Next.js App Router order register backed by PostgreSQL and Prisma. Operators can search by reference or description, filter by the current status, inspect an order, and save status changes with a timestamped history. The six temporary examples in data/demo-orders.json are separate from official records.
 
+## Hosted demo
+
+| Access | Details |
+| --- | --- |
+| Staff workspace | [Open the order register](https://papertrail-zeta-dun.vercel.app/) |
+| Demo sign-in | Username `staff` · Password `123` |
+| Public tracking | [Track an order](https://papertrail-zeta-dun.vercel.app/track) |
+| Sample lookup | `PT-1010` · `elif.kaya@example.com` · **Issued** |
+
+The hosted workspace uses the 12 fictional assignment orders.
+
+## Architecture
+
+```mermaid
+flowchart TB
+    staff["Staff browser"]:::person
+    customer["Customer browser"]:::person
+    cli["Release CLI<br/>Prisma migrations"]:::process
+
+    subgraph app["VERCEL · NEXT.JS"]
+        gate["Staff access check"]:::process
+        workspace["Order register · Priorities<br/>Status editor · JSON import"]:::staff
+        track["Public tracking<br/>Reference + email"]:::customer
+        guard["Shared rate-limit check<br/>before order lookup"]:::customer
+        prisma["Prisma client<br/>Timeouts + per-instance circuit breaker"]:::process
+        health["Readiness probe<br/>GET /api/health"]:::process
+
+        gate --> workspace
+        track --> guard
+        workspace --> prisma
+        guard --> prisma
+    end
+
+    subgraph store["NEON · POSTGRESQL"]
+        orders[("Orders + status events")]:::storage
+        buckets[("Tracking counters")]:::storage
+    end
+
+    staff --> gate
+    customer --> track
+    prisma -->|Pooled reads and transactions| orders
+    prisma -->|Atomic counter update| buckets
+    health -.->|Independent DB check| orders
+    cli -.->|Direct migration connection| orders
+
+    classDef person fill:#e7efe8,stroke:#5a7969,color:#203a2e,stroke-width:1.5px;
+    classDef staff fill:#dcefe4,stroke:#408160,color:#183d2c,stroke-width:1.5px;
+    classDef customer fill:#e4eefb,stroke:#537baf,color:#193654,stroke-width:1.5px;
+    classDef process fill:#f5ecd9,stroke:#a88648,color:#503609,stroke-width:1.5px;
+    classDef storage fill:#ebe5f6,stroke:#8465a9,color:#34204d,stroke-width:1.5px;
+```
+
+[System design and failure-path coverage](docs/architecture.md) explains the transaction boundaries, shared rate limiter, circuit breaker, and concurrency tests.
+
 ## Run locally
 
 Use Node 24 and PostgreSQL. From the repository root:
