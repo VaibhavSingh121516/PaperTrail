@@ -12,7 +12,15 @@ Use Node 24 and PostgreSQL. From the repository root:
 4. Run `npm run import -- data/demo-orders.json --demo`.
 5. Run `npm run dev` and open the localhost URL printed in the terminal.
 
-A blank editor key makes the register read-only. The register and status history are visible to visitors with site access. Use deployment access controls for private records. Raw source records and database credentials stay server-side.
+Sign into the staff register and priorities page with username `staff` and the private editor key as the password. A missing key locks staff routes. Customers use `/track` with their reference and email. For the temporary demo, try `DEMO-1001` and `customer1@example.test`.
+
+## Assignment rules
+
+The assessment date is 11 January 2027. SLA working days run Monday through Friday, starting after receipt. A supplied SLA date takes precedence. Active orders due before the assessment date are late. Today through the next two working days (13 January inclusive) counts as at risk. Missing dates remain unknown. Priorities use the earlier available SLA or customer deadline, break ties by reference, and require a known actionable stage. Urgent held orders appear separately.
+
+The provisional sequence follows the demo stages: Received → In review → Completed → Delivered. A hold requires a reason and remembers its previous stage. An imported hold can resume when its previous stage is supplied. Repeating the same change for the same revision produces one audit event.
+
+Optional import mapping keys are `email`, `receivedDate`, `slaWorkingDays`, `slaDue`, `customerDeadline` and `previousStage`. Calendar dates use YYYY-MM-DD. After migrating an existing database, rerun the import with the correct mappings to populate the new fields.
 
 ## Import the official file
 
@@ -41,6 +49,8 @@ Omit `--mapping` for the default paths. A dry run validates every row without co
 ```sh
 npm run lint
 npm test
+# Include PostgreSQL integration tests using the development database in .env
+RUN_DB_TESTS=1 node --env-file=.env node_modules/vitest/vitest.mjs run
 npm run typecheck
 npm run build
 npm start

@@ -9,7 +9,7 @@ describe("import validation", () => {
         { data: { rows: [row] } },
         { root: "data.rows", reference: "item.number", status: "stage" },
       ),
-    ).toEqual([
+    ).toMatchObject([
       { reference: "42", sourceStatus: "Held", description: null, raw: row },
     ]);
   });

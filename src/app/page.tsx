@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { currentStatus } from "../domain/import-orders";
+import { urgency } from "../domain/workflow";
 import { dataset, querySchema, register } from "../server/orders";
 
 export const dynamic = "force-dynamic";
@@ -12,10 +13,10 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         <Link href="/">Reset filters</Link>
       </section>
     );
-  const { q, status } = parsed.data;
+  const { q, status, risk } = parsed.data;
   const data = await register(parsed.data);
   const pageUrl = (page: number) =>
-    "/?" + new URLSearchParams({ q, status, page: String(page) });
+    "/?" + new URLSearchParams({ q, status, risk, page: String(page) });
   return (
     <>
       <section className="hero">
@@ -60,8 +61,16 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               ))}
             </select>
           </label>
+          <label>
+            SLA as of 11 Jan 2027
+            <select name="risk" defaultValue={risk}>
+              <option value="">All deadlines</option>
+              <option>Late</option>
+              <option>At risk</option>
+            </select>
+          </label>
           <button>Apply filters</button>
-          {(q || status) && <Link href="/">Clear</Link>}
+          {(q || status || risk) && <Link href="/">Clear</Link>}
         </form>
         {data.orders.length ? (
           <div className="tablewrap">
@@ -71,6 +80,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                   <th>Reference</th>
                   <th>Description</th>
                   <th>Status</th>
+                  <th>SLA</th>
                   <th>
                     <span className="sr-only">Details</span>
                   </th>
@@ -89,6 +99,12 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                       <span className="pill">
                         {currentStatus(order) ?? "Unspecified"}
                       </span>
+                    </td>
+                    <td>
+                      {currentStatus(order) === "Delivered"
+                        ? "Closed"
+                        : urgency(order.slaDue)}{" "}
+                      {order.slaDue}
                     </td>
                     <td>
                       <Link

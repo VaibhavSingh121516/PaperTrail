@@ -1,10 +1,19 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { saveStatus } from "./actions";
 
-export function Editor({ id, revision }: { id: string; revision: number }) {
+export function Editor({
+  id,
+  revision,
+  options,
+}: {
+  id: string;
+  revision: number;
+  options: string[];
+}) {
   const [message, action, pending] = useActionState(saveStatus, "");
+  const [target, setTarget] = useState(options[0]);
   return (
     <form action={action} className="editor">
       <h2>Update status</h2>
@@ -12,8 +21,22 @@ export function Editor({ id, revision }: { id: string; revision: number }) {
       <input type="hidden" name="revision" value={revision} />
       <label>
         New status
-        <input name="status" required maxLength={120} />
+        <select
+          name="status"
+          value={target}
+          onChange={(e) => setTarget(e.target.value)}
+        >
+          {options.map((option) => (
+            <option key={option}>{option}</option>
+          ))}
+        </select>
       </label>
+      {target === "Held" && (
+        <label>
+          Hold reason
+          <input name="reason" required maxLength={1000} />
+        </label>
+      )}
       <label>
         Editor key
         <input

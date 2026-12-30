@@ -13,6 +13,7 @@ const input = z.object({
     .regex(/^\d+$/)
     .pipe(z.coerce.number<string>().int().nonnegative()),
   status: statusText,
+  reason: z.string().max(1000).optional(),
   key: z.string().min(1).max(1024),
 });
 const digest = (value: string) => createHash("sha256").update(value).digest();
@@ -25,7 +26,12 @@ export async function saveStatus(previous: string, form: FormData) {
   if (!expected || !timingSafeEqual(digest(key), digest(expected)))
     return "The editor key was rejected.";
   try {
-    const message = await changeStatus(id, revision, status);
+    const message = await changeStatus(
+      id,
+      revision,
+      status,
+      parsed.data.reason,
+    );
     revalidatePath("/orders/" + id);
     revalidatePath("/");
     return message;

@@ -1,6 +1,13 @@
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { currentStatus } from "../domain/import-orders";
+import {
+  addWorkingDays,
+  priorities,
+  stages,
+  today,
+  transition,
+} from "../domain/workflow";
 import { database } from "./database";
 
 export function dataset() {
@@ -13,6 +20,7 @@ export function dataset() {
 export const querySchema = z.object({
   q: z.string().trim().max(160).default(""),
   status: z.string().max(120).default(""),
+  risk: z.enum(["", "Late", "At risk"]).default(""),
   page: z.coerce.number().int().positive().max(1000000).default(1),
 });
 
@@ -36,6 +44,23 @@ export async function register(query: z.infer<typeof querySchema>) {
         { override: null, sourceStatus: query.status },
       ],
     });
+  if (query.risk) {
+    filters.push({
+      slaDue:
+        query.risk === "Late"
+          ? { lt: today }
+          : { gte: today, lte: addWorkingDays(today, 2) },
+    });
+    filters.push({
+      OR: [
+        { override: { not: "Delivered" } },
+        {
+          override: null,
+          OR: [{ sourceStatus: null }, { sourceStatus: { not: "Delivered" } }],
+        },
+      ],
+    });
+  }
   const where: Prisma.OrderWhereInput = { ...scope, AND: filters };
   return db.$transaction(
     async (tx) => {
@@ -62,6 +87,7 @@ export async function register(query: z.infer<typeof querySchema>) {
           id: true,
           reference: true,
           description: true,
+          slaDue: true,
           override: true,
           sourceStatus: true,
         },
@@ -89,6 +115,7 @@ export function getOrder(id: string) {
       override: true,
       sourceStatus: true,
       revision: true,
+      resumeStage: true,
       events: { orderBy: { id: "desc" } },
     },
   });
@@ -98,22 +125,100 @@ export async function changeStatus(
   id: string,
   revision: number,
   status: string,
+  reason = "",
 ) {
   return database().$transaction(async (tx) => {
     const where = { id, dataset: dataset(), revision };
+    const stale = "This order changed. Reload it before saving.";
     const row = await tx.order.findFirst({
-      where,
-      select: { override: true, sourceStatus: true },
+      where: { id, dataset: where.dataset },
+      select: {
+        override: true,
+        sourceStatus: true,
+        resumeStage: true,
+        revision: true,
+      },
     });
-    if (!row) return "This order changed. Reload it before saving.";
+    if (!row) return stale;
+    async function replay() {
+      const event = await tx.statusEvent.findUnique({
+        where: { orderId_revision: { orderId: id, revision } },
+      });
+      return event?.command === status &&
+        event.reason === (status === "Held" ? reason.trim() : null)
+        ? "Status already saved."
+        : stale;
+    }
+    if (row.revision !== revision) return replay();
     const previous = currentStatus(row);
-    if (previous === status) return "The order already has this status.";
+    let result;
+    try {
+      result = transition(previous, status, reason, row.resumeStage);
+    } catch (error) {
+      return error instanceof Error ? error.message : "Invalid transition.";
+    }
     const update = await tx.order.updateMany({
       where,
-      data: { override: status, revision: { increment: 1 } },
+      data: {
+        override: result.status,
+        resumeStage: result.resumeStage,
+        revision: { increment: 1 },
+      },
     });
-    if (!update.count) return "This order changed. Reload it before saving.";
-    await tx.statusEvent.create({ data: { orderId: id, status, previous } });
+    if (!update.count) return replay();
+    await tx.statusEvent.create({
+      data: {
+        orderId: id,
+        revision,
+        command: status,
+        previous,
+        status: result.status,
+        reason: result.reason,
+      },
+    });
     return "Status saved.";
   });
+}
+
+export async function todaysPriorities() {
+  const rows = await database().order.findMany({
+    where: {
+      dataset: dataset(),
+      OR: [{ slaDue: { not: null } }, { customerDeadline: { not: null } }],
+    },
+    select: {
+      id: true,
+      reference: true,
+      sourceStatus: true,
+      override: true,
+      slaDue: true,
+      customerDeadline: true,
+    },
+  });
+  return priorities(
+    rows.map((row) => ({ ...row, status: currentStatus(row) })),
+  );
+}
+
+const credentials = z.object({
+  reference: z.string().trim().min(1).max(160),
+  email: z
+    .string()
+    .trim()
+    .pipe(z.email())
+    .transform((value) => value.toLowerCase()),
+});
+export async function customerTracking(input: unknown) {
+  const parsed = credentials.safeParse(input);
+  if (!parsed.success) return null;
+  const row = await database().order.findFirst({
+    where: { dataset: dataset(), ...parsed.data },
+    select: { reference: true, override: true, sourceStatus: true },
+  });
+  if (!row) return null;
+  const stage = currentStatus(row);
+  const status =
+    [...stages, "Held", "On hold"].find((label) => label === stage) ??
+    "Processing";
+  return { reference: row.reference, status };
 }

@@ -22,6 +22,8 @@ export default function Layout({
               </span>
               PaperTrail
             </Link>
+            <Link href="/priorities">Today’s priorities</Link>
+            <Link href="/track">Customer tracking</Link>
             <span className="workspace">
               Globeia <span> / </span> Operations
             </span>

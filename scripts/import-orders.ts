@@ -30,12 +30,17 @@ async function main() {
         async (tx) => {
           for (const row of rows) {
             const data = { ...row, raw: row.raw as Prisma.InputJsonObject };
+            const { resumeStage, ...source } = data;
             await tx.order.upsert({
               where: {
                 dataset_reference: { dataset, reference: row.reference },
               },
-              create: { dataset, ...data },
-              update: { ...data, revision: { increment: 1 } },
+              create: { dataset, ...source, resumeStage },
+              update: { ...source, revision: { increment: 1 } },
+            });
+            await tx.order.updateMany({
+              where: { dataset, reference: row.reference, override: null },
+              data: { resumeStage },
             });
           }
         },

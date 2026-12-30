@@ -2,11 +2,19 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { currentStatus } from "../../../domain/import-orders";
 import { getOrder } from "../../../server/orders";
+import { nextStage, isHeld } from "../../../domain/workflow";
 import { Editor } from "./editor";
 
 export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
   const order = await getOrder((await params).id);
   if (!order) notFound();
+  const stage = currentStatus(order);
+  const next = nextStage(stage);
+  const options = next
+    ? [next, "Held"]
+    : isHeld(stage) && nextStage(order.resumeStage)
+      ? ["Resume"]
+      : [];
   return (
     <>
       <Link href="/" className="back">
@@ -27,6 +35,7 @@ export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
             {order.events.map((event) => (
               <li key={event.id}>
                 <strong>{event.status}</strong>
+                {event.reason && <p>{event.reason}</p>}
                 <small>
                   {event.previous ? "From " + event.previous + " · " : ""}
                   {event.createdAt
@@ -42,9 +51,14 @@ export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
             Source status <strong>{order.sourceStatus ?? "Unspecified"}</strong>
           </p>
         </section>
-        {process.env.ORDER_EDITOR_KEY && (
+        {options.length > 0 && process.env.ORDER_EDITOR_KEY && (
           <section className="panel">
-            <Editor id={order.id} revision={order.revision} />
+            <Editor
+              key={order.revision}
+              options={options}
+              id={order.id}
+              revision={order.revision}
+            />
           </section>
         )}
       </div>

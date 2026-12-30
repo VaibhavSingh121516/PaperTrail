@@ -15,6 +15,10 @@ model Order {
   description  String?
   sourceStatus String?
   override     String?
+  email        String?
+  slaDue       String?
+  customerDeadline String?
+  resumeStage  String?
   raw          Json
   revision     Int           @default(0)
   events       StatusEvent[]
@@ -28,7 +32,11 @@ model StatusEvent {
   order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
   previous  String?
   status    String
+  revision  Int?
+  command   String?
+  reason    String?
   createdAt DateTime @default(now())
 
+  @@unique([orderId, revision])
   @@index([orderId, id])
 }
