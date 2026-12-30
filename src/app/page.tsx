@@ -1,18 +1,30 @@
-export default function Home() {
-  return <main className="mx-auto min-h-screen max-w-6xl px-6 py-8 md:px-12">
-    <header className="flex items-center justify-between border-b border-[#c9d3ca] pb-6">
-      <span className="flex items-center gap-3 text-xl font-semibold tracking-tight">
-        <span aria-hidden="true" className="grid h-9 w-9 place-items-center rounded-lg bg-[#205345] text-lg text-white">P</span>
-        PaperTrail
-      </span>
-      <span className="text-sm text-[#536660]">Globeia</span>
-    </header>
-    <section className="py-16">
-      <h1 className="font-serif text-5xl tracking-tight sm:text-6xl">Order tracking</h1>
-      <div className="mt-10 rounded-xl border border-[#c9d3ca] bg-white p-8 sm:p-12">
-        <h2 className="font-serif text-2xl">Awaiting the order dataset</h2>
-        <p className="mt-2 text-[#536660]">The source file is required to initialize the order register.</p>
-      </div>
+import Link from "next/link";
+import { currentStatus } from "../domain/import-orders";
+import { dataset, querySchema, register } from "../server/orders";
+
+export const dynamic = "force-dynamic";
+export default async function Home({ searchParams }: PageProps<"/">) {
+  const parsed = querySchema.safeParse(await searchParams);
+  if (!parsed.success) return <section className="panel"><h1>Invalid filters</h1><Link href="/">Reset filters</Link></section>;
+  const { q, status } = parsed.data;
+  const data = await register(parsed.data);
+  const pageUrl = (page: number) => "/?" + new URLSearchParams({ q, status, page: String(page) });
+  return <>
+    <section className="hero">
+      <div><p className="eyebrow">Operations workspace</p><h1>Order register</h1><p className="sub">{dataset() === "demo" ? "Tracking temporary demo orders." : "Track orders and review their status history."}</p></div>
+      <div className="total"><strong>{String(data.total).padStart(2, "0")}</strong><span>Registered orders</span></div>
     </section>
-  </main>;
+    <section className="ledger">
+      <div className="ledgerhead"><h2>Orders</h2><span className="counter">{data.count} {data.count === 1 ? "record" : "records"}</span></div>
+      <form className="filters" action="/">
+        <label>Search orders<input type="search" name="q" defaultValue={q} maxLength={160} placeholder="Reference or description" /></label>
+        <label>Status<select name="status" defaultValue={status}><option value="">All statuses</option>{data.statuses.map(([name]) => <option key={name}>{name}</option>)}</select></label>
+        <button>Apply filters</button>{(q || status) && <Link href="/">Clear</Link>}
+      </form>
+      {data.orders.length ? <div className="tablewrap"><table><thead><tr><th>Reference</th><th>Description</th><th>Status</th><th><span className="sr-only">Details</span></th></tr></thead>
+        <tbody>{data.orders.map(order => <tr key={order.id}><td><Link className="ref" href={'/orders/' + order.id}>{order.reference}</Link></td><td>{order.description ?? "—"}</td><td><span className="pill">{currentStatus(order) ?? "Unspecified"}</span></td><td><Link className="arrow" href={'/orders/' + order.id} aria-label={'View ' + order.reference}>↗</Link></td></tr>)}</tbody>
+      </table></div> : <p className="empty">{data.total ? "No orders match these filters." : "No orders have been imported yet."}</p>}
+      {data.pages > 1 && <nav className="pager">{data.page > 1 && <Link href={pageUrl(data.page - 1)}>Previous</Link>} Page {data.page} of {data.pages} {data.page < data.pages && <Link href={pageUrl(data.page + 1)}>Next</Link>}</nav>}
+    </section>
+  </>;
 }

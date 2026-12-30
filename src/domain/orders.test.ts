@@ -10,8 +10,8 @@ describe("import validation", () => {
   it("keeps missing fields unknown", () => {
     expect(parseOrders({ orders: [{ id: "001" }] })[0]).toMatchObject({ reference: "001", sourceStatus: null, description: null });
   });
-  it.each([{}, [null], [{}], [{ id: " " }], [{ id: 1 }, { id: "1" }], [{ id: 1, status: {} }]])(
-    "rejects malformed input or duplicate identifiers", input => expect(() => parseOrders(input)).toThrow(),
+  it.each([{}, [null], [{}], [{ id: " " }], [{ id: 1 }, { id: "1" }], [{ id: 1, status: {} }]].map(input => ({ input })))(
+    "rejects malformed input or duplicate identifiers", ({ input }) => expect(() => parseOrders(input)).toThrow(),
   );
   it("lets a tracked status take precedence over the source", () => {
     expect(currentStatus({ override: "Sent", sourceStatus: "Held" })).toBe("Sent");

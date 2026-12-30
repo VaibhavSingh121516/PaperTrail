@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 const object = z.record(z.string(), z.unknown());
-const identifier = z.union([z.string(), z.number().int().safe()]).pipe(z.coerce.string().trim().min(1).max(160));
+const identifier = z.union([z.string(), z.number().int().safe()]).pipe(z.coerce.string<string | number>().trim().min(1).max(160));
 export const statusText = z.string().trim().min(1).max(120);
 const mappingSchema = z.object({
   root: z.string().optional(),
